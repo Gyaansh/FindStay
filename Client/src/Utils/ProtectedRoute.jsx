@@ -12,10 +12,21 @@ const ProtectedRoute = ({ children }) => {
       credentials: "include",
     })
       .then((res) => {
-        if (res.ok) setIsAuth(true);
-        else setIsAuth(false);
+        if (res.status === 401) {
+          setIsAuth(false);
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error(`Auth check failed: ${res.status}`);
+        }
+
+        setIsAuth(true);
       })
-      .catch(() => setIsAuth(false))
+      .catch((err) => {
+        console.error(err);
+        setIsAuth(false);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -29,12 +40,7 @@ const ProtectedRoute = ({ children }) => {
   if (loading) return <div>Checking auth...</div>;
 
   if (!isAuth) {
-    return (
-      <Navigate
-        to="/login"
-        state={{ from: location }}
-        replace
-      />);
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   return children;
